@@ -1,0 +1,55 @@
+# Prometheus Configuration
+
+# WHY Prometheus?
+# - De facto standard for metrics in Kubernetes
+# - Pull-based (services expose /metrics, Prometheus scrapes)
+# - Powerful query language (PromQL)
+
+global:
+  scrape_interval: 15s  # Scrape targets every 15 seconds
+  evaluation_interval: 15s  # Evaluate rules every 15 seconds
+
+# Scrape configurations
+scrape_configs:
+  # User Service metrics
+  - job_name: 'user-service'
+    static_configs:
+      - targets: ['user-service:8001']
+    metrics_path: '/metrics'
+    
+    # WHY metrics_path?
+    # - FastAPI exposes Prometheus metrics at /metrics
+    # - prometheus_client library (mounted in main.py)
+
+# ============================================
+# Metrics We Collect
+# ============================================
+
+# 1. HTTP Metrics (RED method):
+#    - Rate: http_requests_total
+#    - Errors: http_requests_total{status=~"5.."}
+#    - Duration: http_request_duration_seconds
+
+# 2. Database Metrics:
+#    - mongodb_queries_total
+#    - mongodb_query_duration_seconds
+
+# 3. Business Metrics:
+#    - user_registrations_total
+#    - login_attempts_total{status="success|failure"}
+
+# ============================================
+# PromQL Queries (for Grafana)
+# ============================================
+
+# Request rate (per second):
+# rate(http_requests_total[5m])
+
+# Error rate:
+# rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m])
+
+# P99 latency:
+# histogram_quantile(0.99, rate(http_request_duration_seconds_bucket[5m]))
+
+# Active users (last 15min):
+# count(rate(login_attempts_total{status="success"}[15m]) > 0)

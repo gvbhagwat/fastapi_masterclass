@@ -1,0 +1,203 @@
+# User Service - Local Development Stack
+
+# WHY Docker Compose?
+# - Run entire stack with one command (mongo + redis + app)
+# - Consistent environment (same for all developers)
+# - Easy to onboard new developers
+
+# INTERVIEW INSIGHT:
+# "How do you set up local development environment?"
+# ANSWER: "Docker Compose for services, hot-reload for fast iteration."
+
+version: '3.8'
+
+services:
+  # ============================================
+  # MongoDB
+  # ============================================
+  mongo:
+    image: mongo:7.0
+    container_name: user-service-mongo
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+    volumes:
+      - mongo_data:/data/db
+    # WHY volumes?
+    # - Persist data across container restarts
+    # - Named volume (managed by Docker)
+    # - Alternative: bind mount (./data:/data/db)
+    healthcheck:
+      test: [ "CMD", "mongosh", "--eval", "db.adminCommand('ping')" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # WHY healthcheck?
+    # - Wait for MongoDB to be ready before starting app
+    # - depends_on with condition: service_healthy
+
+    # ============================================
+    # Redis (for rate limiting)
+    # ============================================
+  redis:
+    image: redis:7-alpine
+    container_name: user-service-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ============================================
+  # User Service
+  # ============================================
+  user-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: user-service
+    ports:
+      - "8001:8001"
+    environment:
+      # MongoDB connection
+      MONGO_URL: mongodb://admin:password@mongo:27017
+      MONGO_DB_NAME: user_db
+
+      # Security
+      SECRET_KEY: dev-secret-key-change-in-production
+
+      # Redis
+      REDIS_URL: redis://redis:6379/0
+
+      # App config
+      ENVIRONMENT: dev
+      DEBUG: "true"
+      LOG_LEVEL: DEBUG
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # WHY depends_on with condition?
+    # - Wait for MongoDB to be ready (not just started)
+    # - Prevents "connection refused" errors on startup
+    volumes:
+      - ./src:/home/appuser/app/src
+    # WHY volume for src/?
+    # - Hot reload (changes reflected immediately)
+    # - Alternative: uvicorn --reload (watches file changes)
+
+    # ============================================
+    # Prometheus (Metrics)
+    # ============================================
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: user-service-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    # WHY Prometheus?
+    # - Metrics collection (/metrics endpoint)
+    # - Time-series database
+    # - Alerting (with Alertmanager)
+
+    # ============================================
+    # Grafana (Dashboards)
+    # ============================================
+  grafana:
+    image: grafana/grafana:latest
+    container_name: user-service-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    # WHY Grafana?
+    # - Visualize Prometheus metrics
+    # - Pre-built dashboards (import from grafana.com)
+    # - Alerting UI
+
+    # ============================================
+    # Volumes (Data Persistence)
+    # ============================================
+volumes:
+  mongo_data:
+    # Named volume for MongoDB data
+    # Survives container deletion
+  prometheus_data:
+  grafana_data:
+
+    # ============================================
+    # Network (Optional)
+    # ============================================
+    # Docker Compose creates a default network
+    # Services can reach each other by service name (mongo, redis, etc.)
+
+    # ============================================
+    # Commands
+    # ============================================
+
+    # START ALL SERVICES:
+    # docker-compose up -d
+
+    # VIEW LOGS:
+    # docker-compose logs -f user-service
+
+    # STOP ALL:
+    # docker-compose down
+
+    # REBUILD:
+    # docker-compose up -d --build
+
+    # CLEAN UP (including volumes):
+    # docker-compose down -v
+
+    # ============================================
+    # Production vs Development
+    # ============================================
+
+    # DEVELOPMENT (this file):
+    # - Hot reload (volume mount)
+    # - Debug logs
+    # - Hardcoded credentials (mongo)
+
+    # PRODUCTION (docker-compose.prod.yml):
+    # - No volume mounts
+    # - Secrets from environment/vault
+    # - Health checks + restart policies
+    # - Resource limits (CPU/memory)
+
+    # Example production override:
+    # services:
+    #   user-service:
+    #     restart: always
+    #     deploy:
+    #       resources:
+    #         limits:
+    #           cpus: '1'
+    #           memory: 512M
+
+    # ============================================
+    # Interview Questions
+    # ============================================
+
+    # Q: "How do you manage environment-specific configs?"
+    # A: "docker-compose.yml for dev, docker-compose.prod.yml for prod, use docker-compose -f flag."
+
+    # Q: "How do containers communicate?"
+    # A: "Docker Compose creates a network, services use service names as hostnames (e.g., mongo:27017)."
+
+    # Q: "What's the difference between volumes and bind mounts?"
+    # A: "Volumes are managed by Docker (portable), bind mounts are host paths (dev only, not portable)."
