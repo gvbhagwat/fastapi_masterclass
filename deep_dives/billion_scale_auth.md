@@ -81,23 +81,23 @@ Inspired by **Google Zanzibar** (used for YouTube, Drive, Maps).
 ## 4. System Diagram: The Billion-User Login
 
 ```mermaid
-graph TD
-    Client[Client]
-    LB[Load Balancer]
+flowchart TD
+    Client["Client"]
+    LB["Load Balancer"]
     
     subgraph "Edge Layer"
-        BF[Bloom Filter Service]
-        Cache[Redis Cluster (Hot Users)]
+        BF["Bloom Filter Service"]
+        Cache["Redis Cluster (Hot Users)"]
     end
     
     subgraph "Auth Service"
-        Worker[Auth Worker (C++ Optimized)]
+        Worker["Auth Worker (C++ Optimized)"]
     end
     
     subgraph "Data Layer (Sharded)"
-        Shard1[(DB Shard 1)]
-        Shard2[(DB Shard 2)]
-        Shard3[(DB Shard 3)]
+        Shard1[("DB Shard 1")]
+        Shard2[("DB Shard 2")]
+        Shard3[("DB Shard 3")]
     end
     
     Client --> LB

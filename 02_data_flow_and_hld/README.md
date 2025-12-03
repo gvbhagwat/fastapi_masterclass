@@ -24,27 +24,27 @@
 ## 2. High-Level Design (HLD)
 
 ```mermaid
-graph TB
-    Client[Client: Web/Mobile]
-    AG[API Gateway]
+flowchart TB
+    Client["Client: Web/Mobile"]
+    AG["API Gateway"]
     
     Client --> AG
     
     subgraph "User Context"
-        US[User Service]
-        UDB[(Mongo: Users)]
-        Redis[(Redis: Auth)]
+        US["User Service"]
+        UDB[("Mongo: Users")]
+        Redis[("Redis: Auth")]
     end
     
     subgraph "Lead Context"
-        LS[Lead Service]
-        LDB[(Mongo: Leads)]
+        LS["Lead Service"]
+        LDB[("Mongo: Leads")]
     end
     
     subgraph "Async / Background"
-        Kafka[Apache Kafka]
-        NS[Notification Service]
-        Email[SMTP Provider]
+        Kafka["Apache Kafka"]
+        NS["Notification Service"]
+        Email["SMTP Provider"]
     end
     
     AG --> US

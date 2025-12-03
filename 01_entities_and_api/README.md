@@ -73,6 +73,13 @@ GET /api/v1/leads?user_id={id}&page=1&limit=20
 
 ---
 
+## 📚 References & Citations
+*   **REST API Guidelines**: [Microsoft REST API Guidelines](https://github.com/microsoft/api-guidelines) - Industry standard for naming and structure.
+*   **Richardson Maturity Model**: [Martin Fowler](https://martinfowler.com/articles/richardsonMaturityModel.html) - Levels of REST compliance.
+*   **Google API Design**: [Google Cloud API Design Guide](https://cloud.google.com/apis/design) - Resource-oriented design principles.
+
+---
+
 ## ⏭️ Next Step
 We have the nouns and the interface. Now let's see how data moves.
 Go to **[Module 02: Data Flow & HLD](../02_data_flow_and_hld/README.md)**.

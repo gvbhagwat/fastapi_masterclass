@@ -81,6 +81,13 @@ We are building a CRM for a sales team. The system needs to handle user manageme
 
 ---
 
+## 📚 References & Citations
+*   **Latency Numbers**: [Jeff Dean's Latency Numbers](https://gist.github.com/jboner/2841832) - The original source for "Back of the Envelope" math.
+*   **CAP Theorem**: [Brewer's CAP Theorem](https://www.infoq.com/articles/cap-twelve-years-later-how-the-rules-have-changed/) - Understanding Availability vs Consistency.
+*   **System Design Primer**: [GitHub Repo](https://github.com/donnemartin/system-design-primer) - Great resource for NFR definitions.
+
+---
+
 ## ⏭️ Next Step
 Now that we know *WHAT* to build, let's define *WHO* (Entities) and *HOW* (API).
 Go to **[Module 01: Core Entities & API](../01_entities_and_api/README.md)**.
